@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.3.0
+
+### Behaviour changes (risk metrics) - values change
+
+- **`max_drawdown` now seeds the high-water mark at the starting capital
+  (1.0).** A loss on the first return bar used to be invisible because the
+  running peak started at the already-moved first value. Drawdown is now
+  measured from the capital committed. Drawdowns can only get more negative
+  (or stay equal), never less. Example: `[-0.05, -0.02, -0.03, 0.04, 0.03]`
+  was `-0.0494`, now `-0.09693`; `[-0.08] + [0.01] * 38` was `0.0`, now
+  `-0.08`. `calmar` and `risk_summary` (and so the backtest metrics) change
+  with it; `calmar` no longer returns `0.0` for entry-loss series. Empty
+  input is unchanged.
+- **`sortino` can now return `+inf`.** When downside deviation is zero and the
+  mean excess return is strictly positive, it returns `float("inf")` (was
+  `0.0`). Zero downside with zero mean excess (every return equals the daily
+  risk-free rate, or an all-zero series at rf=0) still returns `0.0`; empty
+  input is unchanged. Callers that average, `round()`, rank or serialise
+  Sortino must handle `inf` (JSON has no infinity). `risk_summary["Sortino
+  Ratio"]` can therefore be `inf`.
+
 ## 0.2.0
 
 ### Breaking behaviour changes (pairs)

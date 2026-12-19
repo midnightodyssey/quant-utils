@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "quant-utils"
-version = "0.2.0"
+version = "0.3.0"
 description = "Educational quant toolkit: backtesting, risk, options, pairs cointegration, and market-making simulation."
 readme = "README.md"
 license = "MIT"
