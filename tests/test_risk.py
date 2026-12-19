@@ -44,8 +44,31 @@ def test_sharpe_is_float(realistic_returns):
     assert isinstance(sharpe(realistic_returns), float)
 
 
-def test_sortino_positive_returns(positive_returns):
-    assert sortino(positive_returns, risk_free_rate=0.0) == 0.0
+def test_sortino_all_positive_returns_is_inf():
+    returns = pd.Series(np.random.default_rng(0).uniform(0.0005, 0.01, 252))
+    assert sortino(returns, risk_free_rate=0.0) == float("inf")
+
+
+def test_sortino_one_tiny_loss_is_large_finite():
+    returns = pd.Series(np.random.default_rng(0).uniform(0.0005, 0.01, 252))
+    returns.iloc[-1] = -1e-9
+    result = sortino(returns, risk_free_rate=0.0)
+    assert np.isfinite(result)
+    assert result > 1e6
+
+
+def test_sortino_zero_excess_is_zero():
+    daily_rf = 0.05 / 252
+    returns = pd.Series([daily_rf] * 252)
+    assert sortino(returns, risk_free_rate=0.05) == 0.0
+
+
+def test_sortino_all_zero_returns_at_zero_rf_is_zero(flat_returns):
+    assert sortino(flat_returns, risk_free_rate=0.0) == 0.0
+
+
+def test_risk_summary_carries_sortino_inf(positive_returns):
+    assert risk_summary(positive_returns, 0.0)["Sortino Ratio"] == float("inf")
 
 
 def test_sortino_greater_than_sharpe_for_skewed_returns():
@@ -79,6 +102,42 @@ def test_mdd_all_positive_returns(positive_returns):
 def test_mdd_known_case():
     returns = pd.Series([1.0, -0.5])
     assert abs(max_drawdown(returns) - (-0.5)) < 1e-10
+
+
+def test_mdd_first_bar_loss_counts():
+    returns = pd.Series([-0.05, -0.02, -0.03, 0.04, 0.03])
+    assert abs(max_drawdown(returns) - (-0.09693)) < 1e-9
+
+
+def test_mdd_first_bar_loss_exact_value():
+    returns = pd.Series([-0.05, -0.02, -0.03, 0.04, 0.03])
+    expected = 0.95 * 0.98 * 0.97 - 1
+    assert abs(max_drawdown(returns) - expected) < 1e-9
+
+
+def test_mdd_first_bar_loss_then_gains():
+    returns = pd.Series([-0.08] + [0.01] * 38)
+    assert abs(max_drawdown(returns) - (-0.08)) < 1e-9
+
+
+def test_calmar_first_bar_loss_is_nonzero():
+    returns = pd.Series([-0.08] + [0.01] * 38)
+    assert calmar(returns) != 0.0
+
+
+def test_risk_summary_max_drawdown_includes_first_bar_loss():
+    returns = pd.Series([-0.08] + [0.01] * 38)
+    result = risk_summary(returns, 0.0)
+    assert result["Max Drawdown"] == -0.08
+    assert result["Calmar Ratio"] != 0.0
+
+
+def test_mdd_datetime_index_and_empty():
+    idx = pd.date_range("2024-01-02", periods=5, freq="B")
+    returns = pd.Series([-0.05, -0.02, -0.03, 0.04, 0.03], index=idx)
+    assert abs(max_drawdown(returns) - (0.95 * 0.98 * 0.97 - 1)) < 1e-9
+    assert returns.index.equals(idx)
+    assert max_drawdown(pd.Series([-0.1], index=idx[:1])) == pytest.approx(-0.1)
 
 
 def test_calmar_positive_for_good_strategy(positive_returns):
