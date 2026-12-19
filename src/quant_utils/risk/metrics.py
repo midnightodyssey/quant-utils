@@ -13,7 +13,6 @@ import numpy as np
 import pandas as pd
 from scipy.stats import norm
 
-
 TRADING_DAYS = 252
 
 
@@ -71,6 +70,21 @@ def sortino(returns: pd.Series, risk_free_rate: float = 0.05) -> float:
         Sortino > 2.0 = excellent
         Sortino > 1.0 = acceptable
 
+    Zero-downside convention (owner decision, 0.3.0):
+        - downside deviation == 0 and mean excess return > 0 -> ``+inf``
+          (numerator positive, denominator zero; the empyrical/quantstats
+          convention). A flawless book ranks above every finite score.
+        - downside deviation == 0 and mean excess return == 0 -> ``0.0``
+          (e.g. every return equals the daily risk-free rate, or an all-zero
+          series at rf=0: the book earned nothing over the benchmark).
+        - downside deviation == 0 with negative mean excess cannot occur: a
+          negative mean excess needs at least one negative observation, which
+          makes the downside deviation positive. The code still returns
+          ``0.0`` for that branch rather than guess.
+        - empty input -> ``0.0`` (unchanged).
+        Callers that average, ``round()`` or serialise this value must handle
+        ``inf`` explicitly (JSON has no infinity).
+
     Args:
         returns:        daily return series
         risk_free_rate: annual risk-free rate (default 5%)
@@ -87,10 +101,11 @@ def sortino(returns: pd.Series, risk_free_rate: float = 0.05) -> float:
     shortfall = np.minimum(excess, 0.0)
     downside_std = np.sqrt((shortfall**2).mean()) * np.sqrt(TRADING_DAYS)
 
-    if downside_std == 0:
-        return 0.0
-
     ann_excess = excess.mean() * TRADING_DAYS
+
+    if downside_std == 0:
+        return float("inf") if ann_excess > 0 else 0.0
+
     return float(ann_excess / downside_std)
 
 
@@ -99,7 +114,11 @@ def max_drawdown(returns: pd.Series) -> float:
     Maximum Drawdown — largest peak-to-trough decline in the equity curve.
 
     How it works:
-        1. Build the equity curve: (1 + r1)(1 + r2)...
+        1. Build the equity curve: (1 + r1)(1 + r2)..., seeded with the
+           starting capital 1.0 so the high-water mark starts at 1.0. A loss
+           on the very first bar therefore counts as drawdown (measured from
+           the capital committed). The seed bar is internal: it has drawdown
+           zero and is never part of the result or any index.
         2. Track the running maximum (the "high water mark")
         3. Drawdown at each point = (current - peak) / peak
         4. MDD = the worst (most negative) drawdown ever
@@ -108,9 +127,16 @@ def max_drawdown(returns: pd.Series) -> float:
         returns: daily return series
 
     Returns:
-        Max drawdown as a negative float (e.g. -0.15 = -15%)
+        Max drawdown as a negative float (e.g. -0.15 = -15%); 0.0 when the
+        curve never falls below its running peak. Empty input returns nan
+        (unchanged from 0.2.0).
     """
-    equity_curve = (1 + returns).cumprod()
+    if len(returns) == 0:
+        return float("nan")
+
+    # Positional (RangeIndex) copy: the seed bar never touches the caller's index.
+    grown = (1 + returns).cumprod().reset_index(drop=True)
+    equity_curve = pd.concat([pd.Series([1.0]), grown], ignore_index=True)
     rolling_peak = equity_curve.cummax()
     drawdown = (equity_curve - rolling_peak) / rolling_peak
     return float(drawdown.min())
