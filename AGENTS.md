@@ -31,3 +31,17 @@ repos can pin deliberately (see `trading-strategies` `requirements.txt`).
 
 Never commit `.env`, API keys, IBKR/Databento credentials, or account IDs.
 Synthetic/sample data only in this repo.
+
+## Agent skills
+
+### Issue tracker
+
+Issues live in this repo's GitHub Issues, via the `gh` CLI. This repo is public, so keep private details out of issues and PRs. See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+The five default triage labels: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`. See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context: one `GLOSSARY.md` and `docs/adr/` at the repo root, created only when a term or decision gets settled. See `docs/agents/domain.md`.
