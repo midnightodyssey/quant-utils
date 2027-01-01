@@ -48,7 +48,7 @@ pip install -e ".[dev,notebooks]"
 pytest -q
 ```
 
-CI runs the same suite on push and pull requests
+CI runs the same suite on pull requests, and on pushes to `main` and `cursor/**`
 ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)).
 
 ---
@@ -57,6 +57,7 @@ CI runs the same suite on push and pull requests
 
 ```
 src/quant_utils/
+  indicators.py      # SMA, EMA, WMA, RSI, MACD, Bollinger Bands, ATR
   backtest/          # vectorised engine + walk-forward helpers
   data/              # synthetic OHLCV, pairs, mid paths
   strategies/        # momentum / breakout signals
