@@ -24,8 +24,10 @@ Never import `framework.*`, runners, or private research packages from here.
 
 ## Releases
 
-Bump version in `pyproject.toml`, tag `vX.Y.Z`, and push the tag so private
-repos can pin deliberately (see `trading-strategies` `requirements.txt`).
+Bump the version in `pyproject.toml` and `__version__` in
+`src/quant_utils/__init__.py`, and add a `CHANGELOG.md` section. The owner then
+tags `vX.Y.Z` and pushes the tag so private repos can pin deliberately (see
+`trading-strategies` `requirements.txt`).
 
 ## Secrets
 

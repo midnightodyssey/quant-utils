@@ -5,10 +5,9 @@ description: Apply the Python house style when writing or reviewing Python. Use 
 
 # Python house style
 
-Canonical prose lives in this `dev-standards` repo:
+Canonical prose lives in the `dev-standards` repo:
 
 - `STYLE.md` — full guide (section 0 is the short version)
-- `DELTAS.md` — where existing code still disagrees; do not treat non-compliance as precedent
 - `python/ruff.toml` and `python/pyproject.template.toml` — tooling defaults
 
 Locate them in this order: current workspace copies → sibling `../dev-standards/` → clone of `midnightodyssey/dev-standards`.
